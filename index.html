@@ -3,7 +3,7 @@
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#102533;color:white;font:16px Avenir,Arial,sans-serif;overflow:hidden}canvas,#veil{position:fixed;inset:0;width:100%;height:100%;z-index:-2}#veil{z-index:-1;background:linear-gradient(90deg,#061729e6,transparent 72%),linear-gradient(0deg,#07182690,transparent 30%)}header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;gap:14px}header{top:4%}footer{bottom:4%;font-size:14px}b,button,small{font:bold 12px monospace;letter-spacing:1.6px}button{cursor:pointer;color:white;background:#0d2539aa;border:1px solid #ffffff66;padding:13px}button:hover{filter:brightness(1.18)}main{position:absolute;left:7%;top:48%;transform:translateY(-50%);width:min(405px,86%)}h1{font:italic 1000 clamp(56px,8vw,135px)/.82 Arial;letter-spacing:-.08em;margin:24px 0}p{line-height:1.55;text-shadow:0 1px 6px #042134}em{color:#ffad56;font-style:normal}strong{color:#70faff}#launch{background:#ffad56;color:#101e2b;padding:19px 30px;border:0;font-size:15px;transform:skew(-8deg)}#hud{position:absolute;inset:12% 4% 5%;pointer-events:none;text-align:center;text-shadow:0 2px 5px #001b32;font:bold 16px monospace}#msg{margin-top:12px;color:#fff5ac}#dash{position:absolute;width:100%;bottom:0}#track{height:3px;background:#ffffff40;margin:12px auto;width:60%}#bar{height:100%;background:#ffac50}#stick{position:absolute;border:2px solid white;width:58px;height:58px;border-radius:50%;pointer-events:none} @media(max-height:480px){main{top:53%;width:70%}h1{font-size:42px;margin:9px 0}p{font-size:14px;margin:8px 0}footer{bottom:2%;font-size:11px}#launch{padding:11px}#hud{top:18%}}@media(max-width:600px){#veil{background:#091c3085}header{gap:5px}button{padding:10px}#hud{font-size:13px}footer{font-size:12px}}
 </style>
 <div id="veil"></div><header><b style="margin-right:auto"><em>◢◢</em> &nbsp; RIFT / 01</b><button id="pause" hidden>Ⅱ</button><button id="sound">SOUND ON</button></header>
-<main id="menu"><small id="record">SUNDOWN &nbsp; / &nbsp; 5.6 KM</small><h1 id="title">WAKE<br>RIFT</h1><p id="info">Beat the clock through 14 canyon splits. Pick one ring at each split. Chain clean passes for a higher score.</p><p><strong>Blue</strong> adds 2 seconds &nbsp; · &nbsp; <em>Amber</em> fires boost<br>Skim below 12 m for extra speed. Avoid rock and sea.</p><button id="launch" disabled>LOADING…</button></main>
+<main id="menu"><small id="record">SUNDOWN &nbsp; / &nbsp; 5.6 KM</small><h1 id="title">WAKE<br>RIFT</h1><p id="info">Beat the clock through 14 canyon splits. Pick one ring at each split. Alternate colors for bonus points. Miss a ring and your multiplier resets.</p><p><strong>Blue</strong> adds 2 seconds &nbsp; · &nbsp; <em>Amber</em> fires boost<br>Skim below 12 m for extra speed. Avoid rock and sea.</p><button id="launch" disabled>LOADING…</button></main>
 <footer id="help">WebGL 2  /  Arrows or WASD to steer &nbsp; / &nbsp; Touch and drag to fly &nbsp; / &nbsp; P to pause</footer>
 <div id="hud" hidden><div id="stats"></div><div id="track"><div id="bar"></div></div><div id="msg"></div><div id="dash"></div></div><div id="stick" hidden></div>
 <script type=module>
@@ -91,7 +91,7 @@ function cue(f,l=.22){if(muted||!ac)return;let o=ac.createOscillator(),g=ac.crea
 function reset(){x=0;y=37;d=vx=vy=score=hit=chain=boost=time=0;speed=100;left=49;next=1;for(let g of gates)g.o.visible=true}
 reset();
 function show(s){state=s;let run=s==='run';for(let id of ['menu','veil','help'])$(id).hidden=run;$('hud').hidden=$('pause').hidden=!run;touch=null;$('stick').hidden=true;keys={};if(run&&!muted)engine.play().catch(()=>{});else engine.pause()}
-function start(){if(state==='run')return;if(state!=='pause')reset();ac??=new AudioContext();ac.resume();show('run');cue(330);message('Pick a ring   •   Blue +2s   /   Amber boost')}
+function start(){if(state==='run')return;if(state!=='pause'){reset();previous=-1};ac??=new AudioContext();ac.resume();show('run');cue(330);message('Pick a ring   •   Blue +2s   /   Amber boost')}
 function stop(label,p=false){if(!p&&score>best){best=score;try{localStorage.wakeBest=best}catch{}}
 show(p?'pause':'end');$('title').textContent=label;$('title').style.fontSize='clamp(36px,6vw,84px)';$('record').textContent=score+' PTS   /   BEST '+best;$('info').textContent=hit+' of 14 rings cleared · '+Math.round(d)+' m flown · '+Math.max(0,left).toFixed(1)+' s left';$('launch').textContent=p?'RESUME  ▶':'FLY AGAIN  ▶';if(!p)cue(label==='Finish!'?660:85,.55)}
 function pause(){if(state==='run')stop('Paused',true);else if(state==='pause')start()}
@@ -100,7 +100,7 @@ window.onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyP'||e.code==='Escape')pa
 window.onblur=()=>{if(state==='run')pause()};
 window.onpointerdown=e=>{if(state!=='run'||e.target.closest('button'))return;touch={x:e.clientX,y:e.clientY,u:0,v:0};let s=$('stick');s.hidden=false;s.style.left=touch.x-29+'px';s.style.top=touch.y-29+'px'};
 window.onpointermove=e=>{if(touch){touch.u=clamp((e.clientX-touch.x)/44,-1,1);touch.v=clamp((touch.y-e.clientY)/44,-1,1)}};window.onpointerup=window.onpointercancel=()=>{touch=null;$('stick').hidden=true};
-let until=0;function message(t){$('msg').textContent=t;until=time+1.65}
+let previous=-1,until=0;function message(t){$('msg').textContent=t;until=time+1.65}
 function fly(dt){
 time+=dt;left-=dt;boost=Math.max(0,boost-dt);
 let u=touch?touch.u:(keys.ArrowRight||keys.KeyD||0)-(keys.ArrowLeft||keys.KeyA||0),v=touch?touch.v:(keys.ArrowUp||keys.KeyW||0)-(keys.ArrowDown||keys.KeyS||0);
@@ -110,7 +110,7 @@ if(y<2||y<height(x,d)+2)return stop(y<2?'Splash!':'Rock hit');
 if(left<=0)return stop('Time up');
 if(d>=next*400){
 let g=gates.slice(next*2-2,next*2).find(a=>Math.hypot(x-a.x,y-a.y)<=26);
-if(g){hit++;chain++;let pts=(g.high?100:160)*Math.min(chain,5);score+=pts;if(g.high)left+=2;else boost=2.2;cue(g.high?680:380);message((g.high?'+2 SEC':'BOOST')+'   +'+pts+'   ×'+Math.min(chain,5))}
+if(g){hit++;chain++;let swap=chain>1&&previous!==g.high;previous=g.high;let pts=((g.high?100:160)+(swap?75:0))*Math.min(chain,5);score+=pts;if(g.high)left+=2;else boost=2.2;cue(g.high?680:380);message((swap?'SWITCH! ':'')+(g.high?'+2 SEC':'BOOST')+'   +'+pts+'   ×'+Math.min(chain,5))}
 else{chain=0;message('Missed • chain reset');cue(110)}
 next++;if(next>14){score+=Math.round(left*50);return stop('Finish!')}}
 $('stats').textContent='SPLIT '+next+'/14    •    '+left.toFixed(1)+' s    •    '+score+' pts';$('bar').style.width=d/56+'%';$('dash').textContent=Math.round(speed*3.6)+' km/h    '+(y<12?'SKIM':boost?'BOOST':'◇')+'    ALT '+Math.round(y)+' m';if(time>until){let a=gates[next*2-2],b=gates[next*2-1];let arrow=g=>(g.x-x>22?'→':g.x-x< -22?'←':'')+(g.y-y>20?'↑':g.y-y< -20?'↓':'')||'◎';$('msg').innerHTML='<em>BOOST '+arrow(a)+'</em> &nbsp; '+Math.ceil(a.d-d)+' m &nbsp; <strong>'+arrow(b)+' +2s</strong>'}
